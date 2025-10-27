@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Friendship Gift Generator 💖</title>
+<style>
+  :root{
+    --bg1:#0f1724;
+    --accent1:#ff6b6b;
+    --accent2:#9c6bff;
+    --text:#f5f0ff;
+    --muted:#aaa7b5;
+    --glass: rgba(255,255,255,0.06);
+    --glass-border: rgba(255,255,255,0.1);
+  }
+  *{box-sizing:border-box;font-family:'Poppins',sans-serif;}
+  html,body{margin:0;height:100%;background:var(--bg1);color:var(--text);}
+  canvas#stars{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;}
+  #app{position:relative;display:flex;min-height:100vh;gap:20px;padding:20px;z-index:1;flex-wrap:wrap;}
+  .card{flex:1;min-width:300px;max-width:480px;background:var(--glass);backdrop-filter:blur(8px) saturate(120%);
+    border:1px solid var(--glass-border);border-radius:16px;padding:20px;box-shadow:0 10px 30px rgba(0,0,0,0.5);}
+  h1{margin-top:0;color:var(--accent2);text-align:center;}
+  label{display:block;margin-top:12px;font-weight:600;}
+  input{width:100%;padding:10px;border-radius:10px;border:none;background:rgba(255,255,255,0.03);color:var(--text);margin-top:6px;}
+  input::placeholder{color:var(--muted);}
+  button{margin-top:16px;width:100%;padding:12px;border-radius:12px;border:none;font-weight:700;cursor:pointer;}
+  .gen{background:linear-gradient(90deg,var(--accent2),var(--accent1));color:#fff;}
+  .copy{background:#1FAF4A;color:#fff;}
+  #output{margin-top:16px;font-size:0.85rem;word-break:break-word;color:var(--muted);}
+  .video{width:100%;height:300px;margin-bottom:20px;border-radius:12px;overflow:hidden;}
+  .video iframe{width:100%;height:100%;border:none;border-radius:12px;}
+  .letter p{margin:10px 0;}
+  .signature{margin-top:12px;font-weight:700;}
+  .whatsapp{display:block;margin-top:16px;background:#25D366;color:#012;padding:12px;text-align:center;border-radius:12px;text-decoration:none;font-weight:700;}
+  @media(max-width:900px){#app{flex-direction:column;align-items:center;}}
+</style>
+</head>
+<body>
+<canvas id="stars"></canvas>
+<div id="app">
+  <!-- Sender Panel -->
+  <div class="card" id="senderPanel">
+    <h1>Create Your Gift 💖</h1>
+    <label>Your Name</label>
+    <input id="sender" placeholder="e.g. Ebenezer">
+    <label>Friend's Name</label>
+    <input id="receiver" placeholder="e.g. Grace">
+    <label>YouTube Link (Optional)</label>
+    <input id="youtube" placeholder="e.g. https://youtu.be/euCqAq6BRa4">
+    <label>Friend's WhatsApp Number (Optional)</label>
+    <input id="number" placeholder="e.g. 2547XXXXXXXX">
+    <label><input type="checkbox" id="autoplay"> Autoplay Video</label>
+    <button class="gen" id="genBtn">✨ Generate Link</button>
+    <button class="copy" id="copyBtn">📋 Copy Link</button>
+    <div id="output">Your link will appear here…</div>
+  </div>
+
+  <!-- Receiver Panel -->
+  <div class="card" id="receiverPanel" style="display:none;">
+    <h1>Your Friendship Gift 💖</h1>
+    <div class="video" id="videoHolder"></div>
+    <div class="letter">
+      <p id="greeting"></p>
+      <p id="body"></p>
+      <p class="signature" id="signature"></p>
+    </div>
+    <a href="#" target="_blank" class="whatsapp" id="replyBtn" style="display:none;">Reply on WhatsApp</a>
+  </div>
+</div>
+
+<script>
+const senderPanel = document.getElementById('senderPanel');
+const receiverPanel = document.getElementById('receiverPanel');
+const senderInput = document.getElementById('sender');
+const receiverInput = document.getElementById('receiver');
+const ytInput = document.getElementById('youtube');
+const numInput = document.getElementById('number');
+const autoplayInput = document.getElementById('autoplay');
+const genBtn = document.getElementById('genBtn');
+const copyBtn = document.getElementById('copyBtn');
+const output = document.getElementById('output');
+
+let lastLink = '';
+
+function encode(val){return encodeURIComponent(val.trim());}
+
+genBtn.addEventListener('click', ()=>{
+  const sender = senderInput.value.trim();
+  const receiver = receiverInput.value.trim();
+  const yt = ytInput.value.trim();
+  const num = numInput.value.trim();
+  const autoplay = autoplayInput.checked;
+
+  if(!sender || !receiver){output.textContent='Enter sender and friend names!';return;}
+
+  const base = location.origin + location.pathname;
+  const link = `${base}?from=${encode(sender)}&to=${encode(receiver)}${yt?'&yt='+encode(yt):''}${num?'&num='+encode(num):''}${autoplay?'&autoplay=1':''}`;
+  lastLink = link;
+
+  output.innerHTML=`🔗 <a href="${link}" target="_blank" style="color:var(--accent2)">${link}</a>`;
+});
+
+copyBtn.addEventListener('click', ()=>{
+  if(!lastLink){output.textContent='Generate link first!';return;}
+  navigator.clipboard.writeText(lastLink).then(()=>{output.textContent='✅ Link copied!';});
+});
+
+// Receiver logic
+function getParam(name){return decodeURIComponent(new URLSearchParams(location.search).get(name)||'');}
+
+const from = getParam('from');
+if(from){ // show receiver view
+  senderPanel.style.display='none';
+  receiverPanel.style.display='block';
+
+  const to = getParam('to')||'Friend';
+  const num = getParam('num')||'';
+  const yt = getParam('yt')||'';
+  const autoplay = getParam('autoplay')==='1';
+
+  const greeting = document.getElementById('greeting');
+  const body = document.getElementById('body');
+  const signature = document.getElementById('signature');
+  const replyBtn = document.getElementById('replyBtn');
+  const videoHolder = document.getElementById('videoHolder');
+
+  greeting.textContent=`Hey ${to} 🌸,`;
+  body.textContent=`${from} wanted to send you this special gift just to brighten your day! 💖 You are amazing and loved.`;
+  signature.textContent=`— ${from}`;
+
+  if(yt){
+    const vidId = yt.includes('youtu.be/') ? yt.split('youtu.be/')[1].split('?')[0]
+                : yt.includes('v=') ? yt.split('v=')[1].split('&')[0]
+                : yt.length===11 ? yt : '';
+    if(vidId){
+      const iframe = document.createElement('iframe');
+      iframe.src=`https://www.youtube.com/embed/${vidId}?rel=0&modestbranding=1${autoplay?'&autoplay=1&mute=1':''}`;
+      iframe.allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture';
+      iframe.allowFullscreen=true;
+      videoHolder.appendChild(iframe);
+    }
+  } else videoHolder.style.display='none';
+
+  if(num){
+    const normalized = num.replace(/\s+/g,'').replace(/^\+/,'');
+    replyBtn.href=`https://wa.me/${normalized}?text=${encodeURIComponent('Hey '+from+', thanks for the gift!')}`;
+    replyBtn.style.display='block';
+  }
+}
+
+// Starfield background
+(function starfield(){
+  const canvas=document.getElementById('stars');
+  const ctx=canvas.getContext('2d');
+  let w=canvas.width=innerWidth, h=canvas.height=innerHeight;
+  const stars=[]; for(let i=0;i<Math.round(w*h/8000);i++){stars.push({x:Math.random()*w,y:Math.random()*h,z:Math.random(),vx:(Math.random()-0.5)*0.2,r:Math.random()*1.5})}
+  addEventListener('resize',()=>{w=canvas.width=innerWidth; h=canvas.height=innerHeight;});
+  function step(){ctx.clearRect(0,0,w,h);stars.forEach(s=>{s.x+=s.vx*(1+s.z*2);if(s.x<0)s.x=w;if(s.x>w)s.x=0;ctx.beginPath();ctx.fillStyle=`rgba(255,255,255,${0.6*s.z})`;ctx.arc(s.x,s.y,s.r*s.z,0,Math.PI*2);ctx.fill();});requestAnimationFrame(step);}
+  step();
+})();
+</script>
+</body>
+  </html>
